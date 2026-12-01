@@ -72,25 +72,25 @@ class _OpsScreenState extends State<OpsScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 36),
           children: [
             MomoFeatureBanner(
               assetPath: 'assets/momo/banner-ops.webp',
               eyebrow: state.profile?.address ?? 'ssh',
               eyebrowDotColor: Palette.teal,
               title: L10n.t('ops.title'),
-              subtitle: L10n.t('ops.subtitle'),
-              height: 126,
+              subtitle: 'Log, Docker, proses, & keamanan dalam satu tempat.',
+              height: 132,
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
             if (_loading) ...[
               const SoftCard(
-                padding: EdgeInsets.all(16),
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                 child: Row(
                   children: [
                     SizedBox(
-                      width: 18,
-                      height: 18,
+                      width: 16,
+                      height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                     SizedBox(width: 12),
@@ -98,175 +98,171 @@ class _OpsScreenState extends State<OpsScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 18),
             ] else if (_metrics != null && !_metrics!.isEmpty) ...[
               SoftCard(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                 child: Row(
                   children: [
                     Expanded(
                       child: _SummaryStat(
                         label: 'CPU',
                         value: '${_metrics!.cpuPercent.toStringAsFixed(0)}%',
-                        color: Palette.tangerine,
+                        danger: _metrics!.cpuPercent >= 85,
                       ),
                     ),
+                    _statDivider(context),
                     Expanded(
                       child: _SummaryStat(
-                        label: L10n.t('dash.memory'),
+                        label: 'RAM',
                         value: '${_metrics!.memPercent.toStringAsFixed(0)}%',
-                        color: Palette.pine,
+                        danger: _metrics!.memPercent >= 85,
                       ),
                     ),
+                    _statDivider(context),
                     Expanded(
                       child: _SummaryStat(
-                        label: L10n.t('dash.storage'),
+                        label: 'Disk',
                         value: '${_metrics!.diskPercent.toStringAsFixed(0)}%',
-                        color: Palette.lavender,
+                        danger: _metrics!.diskPercent >= 85,
                       ),
                     ),
+                    _statDivider(context),
                     Expanded(
+                      flex: 2,
                       child: _SummaryStat(
-                        label: L10n.t('dash.uptime'),
+                        label: 'Uptime',
                         value: _shortUptime(_metrics!.uptime),
-                        color: Palette.sky,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 20),
             ],
-            _ToolCard(
-              icon: Icons.receipt_long_rounded,
-              color: Palette.sky,
-              title: L10n.t('ops.logs'),
-              subtitle: L10n.t('ops.logsSub'),
-              badge: L10n.t('logs.live'),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const LogsScreen()),
-              ),
-            ),
-            const SizedBox(height: 12),
-            _ToolCard(
-              icon: Icons.inventory_2_rounded,
-              color: Palette.pine,
-              title: L10n.t('ops.docker'),
-              subtitle: L10n.t('ops.dockerSub'),
-              badge: _dockerAvailable ? null : L10n.t('ops.unavailable'),
-              badgeColor: Palette.rose,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const DockerScreen()),
-              ),
-            ),
-            const SizedBox(height: 12),
-            _ToolCard(
-              icon: Icons.memory_rounded,
-              color: Palette.tangerine,
-              title: L10n.t('ops.processes'),
-              subtitle: L10n.t('ops.processesSub'),
-              badge: L10n.t('proc.autoRefresh'),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ProcessesScreen()),
-              ),
-            ),
-            const SizedBox(height: 12),
-            _ToolCard(
-              icon: Icons.health_and_safety_rounded,
-              color: Palette.pine,
-              title: 'VPS Doctor',
-              subtitle:
-                  'Periksa disk, memori, service, update, dan Docker sekaligus.',
-              badge: '1 tombol',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const DoctorScreen()),
-              ),
-            ),
-            const SizedBox(height: 12),
-            _ToolCard(
-              icon: Icons.verified_user_rounded,
-              color: Palette.sky,
-              title: 'SSL & domain',
-              subtitle:
-                  'Pantau masa berlaku sertifikat, status HTTP, redirect, HSTS.',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SslMonitorScreen()),
-              ),
-            ),
-            const SizedBox(height: 12),
-            _ToolCard(
-              icon: Icons.shield_rounded,
-              color: Palette.rose,
-              title: 'Panel keamanan',
-              subtitle:
-                  'Firewall, fail2ban, login gagal, port terbuka, SSH hardening.',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SecurityScreen()),
-              ),
-            ),
-            const SizedBox(height: 12),
-            _ToolCard(
-              icon: Icons.swap_vert_rounded,
-              color: Palette.lavender,
-              title: 'Antrean transfer',
-              subtitle:
-                  'Unggah dan unduh SFTP dengan progres, jeda, dan lanjutkan.',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const TransfersScreen()),
-              ),
-            ),
-            const SizedBox(height: 12),
-            _ToolCard(
-              icon: Icons.history_rounded,
-              color: Palette.tangerineDeep,
-              title: 'Audit log',
-              subtitle:
-                  'Riwayat aksi berisiko yang dijalankan dari aplikasi ini.',
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const AuditLogScreen()),
-              ),
-            ),
-            const SizedBox(height: 22),
-            SectionHeader(
-              title: L10n.t('dash.quickActions'),
-              subtitle: L10n.t('dash.quickSub'),
-            ),
-            const SizedBox(height: 10),
+            _SectionLabel('DIAGNOSTIK & LAYANAN'),
+            const SizedBox(height: 8),
             SoftCard(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              padding: EdgeInsets.zero,
               child: Column(
                 children: [
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-                    leading: const IconBadge(
-                      icon: Icons.terminal_rounded,
-                      color: Palette.tangerine,
+                  _ToolRow(
+                    icon: Icons.receipt_long_outlined,
+                    title: L10n.t('ops.logs'),
+                    subtitle: 'Journalctl, file log, & live tail',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const LogsScreen()),
                     ),
-                    title: Text(L10n.t('dash.terminal')),
-                    subtitle: Text('tmux + extra keys'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                  ),
+                  Divider(height: 1, indent: 48, color: context.border),
+                  _ToolRow(
+                    icon: Icons.inventory_2_outlined,
+                    title: L10n.t('ops.docker'),
+                    subtitle: 'Container, image, & Compose',
+                    trailingTag:
+                        _dockerAvailable ? null : L10n.t('ops.unavailable'),
+                    trailingTagColor: Palette.crimson,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const DockerScreen()),
+                    ),
+                  ),
+                  Divider(height: 1, indent: 48, color: context.border),
+                  _ToolRow(
+                    icon: Icons.memory_outlined,
+                    title: L10n.t('ops.processes'),
+                    subtitle: 'Pantau CPU/RAM & hentikan proses',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const ProcessesScreen(),
+                      ),
+                    ),
+                  ),
+                  Divider(height: 1, indent: 48, color: context.border),
+                  _ToolRow(
+                    icon: Icons.health_and_safety_outlined,
+                    title: 'VPS Doctor',
+                    subtitle: 'Audit disk, memori, service, & Docker',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const DoctorScreen()),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            _SectionLabel('KEAMANAN & OPERASIONAL'),
+            const SizedBox(height: 8),
+            SoftCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  _ToolRow(
+                    icon: Icons.verified_user_outlined,
+                    title: 'SSL & domain',
+                    subtitle: 'Sertifikat, status HTTP, redirect, & HSTS',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const SslMonitorScreen(),
+                      ),
+                    ),
+                  ),
+                  Divider(height: 1, indent: 48, color: context.border),
+                  _ToolRow(
+                    icon: Icons.shield_outlined,
+                    title: 'Panel keamanan',
+                    subtitle: 'Firewall, fail2ban, port terbuka, & SSH',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const SecurityScreen()),
+                    ),
+                  ),
+                  Divider(height: 1, indent: 48, color: context.border),
+                  _ToolRow(
+                    icon: Icons.swap_vert_rounded,
+                    title: 'Antrean transfer',
+                    subtitle: 'Unggah & unduh SFTP dengan progres',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const TransfersScreen(),
+                      ),
+                    ),
+                  ),
+                  Divider(height: 1, indent: 48, color: context.border),
+                  _ToolRow(
+                    icon: Icons.history_rounded,
+                    title: 'Audit log',
+                    subtitle: 'Riwayat perintah & aksi berisiko',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const AuditLogScreen()),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            _SectionLabel('AKSES CEPAT'),
+            const SizedBox(height: 8),
+            SoftCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  _ToolRow(
+                    icon: Icons.terminal_rounded,
+                    title: L10n.t('dash.terminal'),
+                    subtitle: 'Shell SSH + extra keys',
                     onTap: () => Navigator.of(context).pushNamed('/terminal'),
                   ),
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-                    leading: const IconBadge(
-                      icon: Icons.folder_rounded,
-                      color: Palette.pine,
-                    ),
-                    title: Text(L10n.t('nav.files')),
-                    subtitle: Text('SFTP • edit • batch'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                  Divider(height: 1, indent: 48, color: context.border),
+                  _ToolRow(
+                    icon: Icons.folder_outlined,
+                    title: L10n.t('nav.files'),
+                    subtitle: 'SFTP, editor, & batch transfer',
                     onTap: () => Navigator.of(context).pushNamed('/files'),
                   ),
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-                    leading: const IconBadge(
-                      icon: Icons.chat_bubble_outline_rounded,
-                      color: Palette.ink,
-                    ),
-                    title: Text(L10n.t('ai.title')),
-                    subtitle: Text(L10n.t('ai.copilotTitle')),
-                    trailing: const Icon(Icons.chevron_right_rounded, size: 18),
+                  Divider(height: 1, indent: 48, color: context.border),
+                  _ToolRow(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    title: L10n.t('ai.title'),
+                    subtitle: L10n.t('ai.copilotTitle'),
                     onTap: () => Navigator.of(context).pushNamed('/ai'),
                   ),
                 ],
@@ -278,104 +274,154 @@ class _OpsScreenState extends State<OpsScreen> {
     );
   }
 
+  static Widget _statDivider(BuildContext context) => Container(
+        width: 1,
+        height: 28,
+        margin: const EdgeInsets.symmetric(horizontal: 10),
+        color: context.border,
+      );
+
   static String _shortUptime(String value) {
     final clean = value.replaceAll('up ', '').split(',').first.trim();
-    return clean.length > 9 ? '${clean.substring(0, 9)}…' : clean;
+    if (clean.isEmpty) return '—';
+    return clean;
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  final String text;
+
+  const _SectionLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 2),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.7,
+          color: context.textSoft,
+        ),
+      ),
+    );
   }
 }
 
 class _SummaryStat extends StatelessWidget {
   final String label;
   final String value;
-  final Color color;
+  final bool danger;
 
   const _SummaryStat({
     required this.label,
     required this.value,
-    required this.color,
+    this.danger = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: context.theme.textTheme.bodySmall),
-        const SizedBox(height: 2),
         Text(
-          value,
+          label,
           maxLines: 1,
+          softWrap: false,
           overflow: TextOverflow.ellipsis,
-          style: context.theme.textTheme.titleMedium?.copyWith(color: color),
+          style: context.theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+        ),
+        const SizedBox(height: 3),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value,
+            maxLines: 1,
+            softWrap: false,
+            style: context.theme.textTheme.titleMedium?.copyWith(
+              fontSize: 15.5,
+              fontWeight: FontWeight.w800,
+              color: danger ? Palette.crimson : context.text,
+            ),
+          ),
         ),
       ],
     );
   }
 }
 
-class _ToolCard extends StatelessWidget {
+class _ToolRow extends StatelessWidget {
   final IconData icon;
-  final Color color;
   final String title;
   final String subtitle;
-  final String? badge;
-  final Color badgeColor;
+  final String? trailingTag;
+  final Color? trailingTagColor;
   final VoidCallback onTap;
 
-  const _ToolCard({
+  const _ToolRow({
     required this.icon,
-    required this.color,
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.badge,
-    this.badgeColor = Palette.pine,
+    this.trailingTag,
+    this.trailingTagColor,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SoftCard(
+    return InkWell(
       onTap: onTap,
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        children: [
-          IconBadge(icon: icon, color: color, size: 50, radius: 17),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        title,
-                        style: context.theme.textTheme.titleMedium,
-                      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            Icon(icon, size: 19, color: context.text),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
-                    if (badge != null) ...[
-                      const SizedBox(width: 8),
-                      Text(
-                        badge!,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: context.textSoft,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: context.theme.textTheme.bodySmall,
-                ),
-              ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
             ),
-          ),
-          const Icon(Icons.chevron_right_rounded),
-        ],
+            if (trailingTag != null) ...[
+              const SizedBox(width: 8),
+              Text(
+                trailingTag!,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: trailingTagColor ?? context.textSoft,
+                ),
+              ),
+            ],
+            const SizedBox(width: 4),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: context.textSoft,
+            ),
+          ],
+        ),
       ),
     );
   }

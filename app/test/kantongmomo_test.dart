@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kantongmomo/core/theme.dart';
+import 'package:kantongmomo/screens/connect_screen.dart';
 import 'package:kantongmomo/services/monitor_services.dart';
 import 'package:kantongmomo/services/nine_router_api.dart';
 import 'package:kantongmomo/services/proxmox_service.dart';
@@ -64,5 +65,31 @@ VMID       Status     Lock         Name
     expect(cts.length, 2);
     expect(cts.first.name, 'nginx-edge');
     expect(cts.last.running, isFalse);
+  });
+
+  test('parseSshTarget supports dedicated port, -p flag, and host:port', () {
+    final fromField = parseSshTarget('root@103.165.126.46', fallbackPort: 5656);
+    expect(fromField.user, 'root');
+    expect(fromField.host, '103.165.126.46');
+    expect(fromField.port, 5656);
+    expect(fromField.hasExplicitPort, isFalse);
+
+    final withFlagBefore = parseSshTarget('ssh -p 5656 faris@103.165.126.46');
+    expect(withFlagBefore.user, 'faris');
+    expect(withFlagBefore.host, '103.165.126.46');
+    expect(withFlagBefore.port, 5656);
+    expect(withFlagBefore.hasExplicitPort, isTrue);
+
+    final withCompactFlag = parseSshTarget('ssh root@10.0.0.5 -p2222');
+    expect(withCompactFlag.user, 'root');
+    expect(withCompactFlag.host, '10.0.0.5');
+    expect(withCompactFlag.port, 2222);
+    expect(withCompactFlag.hasExplicitPort, isTrue);
+
+    final withColon = parseSshTarget('ubuntu@vps.domain.id:8022');
+    expect(withColon.user, 'ubuntu');
+    expect(withColon.host, 'vps.domain.id');
+    expect(withColon.port, 8022);
+    expect(withColon.hasExplicitPort, isTrue);
   });
 }

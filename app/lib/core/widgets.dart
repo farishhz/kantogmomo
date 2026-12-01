@@ -397,7 +397,7 @@ class LoadingState extends StatelessWidget {
   }
 }
 
-/// Chip filter dengan state aktif yang jelas.
+/// Chip filter minimalis dengan overflow-guard agar teks tidak pernah keluar bingkai.
 class FilterPill extends StatelessWidget {
   final String label;
   final bool active;
@@ -416,16 +416,20 @@ class FilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tint = color ?? Palette.tangerine;
+    final activeBg = color ?? (context.isDark ? Colors.white : Palette.ink);
+    final activeFg = color != null
+        ? Colors.white
+        : (context.isDark ? Palette.ink : Colors.white);
+
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+      duration: const Duration(milliseconds: 160),
       decoration: BoxDecoration(
         color: active
-            ? tint
+            ? activeBg
             : (context.isDark ? Palette.surfaceDarkAlt : Colors.white),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: active ? tint : context.border,
+          color: active ? activeBg : context.border,
         ),
       ),
       child: Material(
@@ -435,26 +439,32 @@ class FilterPill extends StatelessWidget {
             HapticFeedback.selectionClick();
             onTap();
           },
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(10),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
             child: Row(
               mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (icon != null) ...[
                   Icon(
                     icon,
                     size: 14,
-                    color: active ? Colors.white : context.textSoft,
+                    color: active ? activeFg : context.textSoft,
                   ),
                   const SizedBox(width: 5),
                 ],
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w800,
-                    color: active ? Colors.white : context.textSoft,
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                      color: active ? activeFg : context.textSoft,
+                    ),
                   ),
                 ),
               ],

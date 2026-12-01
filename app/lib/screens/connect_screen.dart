@@ -521,9 +521,66 @@ class _HostFormSheet extends StatefulWidget {
   State<_HostFormSheet> createState() => _HostFormSheetState();
 }
 
+/// Parsing pintar target SSH:
+/// Mendukung `user@host`, `user@host:5656`, `ssh -p 5656 user@host`,
+/// `ssh user@host -p5656`, atau IP polos dengan port fallback dari form Port.
+({String user, String host, int port, bool hasExplicitPort}) parseSshTarget(
+  String raw, {
+  int fallbackPort = 22,
+}) {
+  var s = raw.trim();
+  if (s.toLowerCase().startsWith('ssh ')) {
+    s = s.substring(4).trim();
+  }
+
+  var port = (fallbackPort >= 1 && fallbackPort <= 65535) ? fallbackPort : 22;
+  var hasExplicitPort = false;
+
+  // Dukung `-p 5656` maupun `-p5656` di posisi mana saja
+  final portFlag = RegExp(r'(?:^|\s)-p\s*(\d+)(?=\s|$)').firstMatch(s);
+  if (portFlag != null) {
+    final parsed = int.tryParse(portFlag.group(1)!);
+    if (parsed != null && parsed >= 1 && parsed <= 65535) {
+      port = parsed;
+      hasExplicitPort = true;
+    }
+    s = s.replaceFirst(portFlag.group(0)!, ' ').trim();
+  }
+
+  // Ambil token target utama jika user menempel argumen ssh tambahan
+  final tokens = s.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();
+  var target = '';
+  for (final tok in tokens) {
+    if (!tok.startsWith('-')) {
+      target = tok;
+      break;
+    }
+  }
+
+  var user = 'root';
+  if (target.contains('@')) {
+    final parts = target.split('@');
+    if (parts.first.trim().isNotEmpty) user = parts.first.trim();
+    target = parts.sublist(1).join('@').trim();
+  }
+
+  var host = target;
+  final colonIdx = host.lastIndexOf(':');
+  if (colonIdx > 0 && !host.contains(']')) {
+    final maybePort = int.tryParse(host.substring(colonIdx + 1));
+    if (maybePort != null && maybePort >= 1 && maybePort <= 65535) {
+      port = maybePort;
+      hasExplicitPort = true;
+      host = host.substring(0, colonIdx).trim();
+    }
+  }
+  return (user: user, host: host, port: port, hasExplicitPort: hasExplicitPort);
+}
+
 class _HostFormSheetState extends State<_HostFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _target;
+  late final TextEditingController _port;
   late final TextEditingController _name;
   late final TextEditingController _group;
   late final TextEditingController _password;
@@ -536,12 +593,9 @@ class _HostFormSheetState extends State<_HostFormSheet> {
   void initState() {
     super.initState();
     final p = widget.initial;
-    final initialTarget = p == null
-        ? ''
-        : (p.port == 22
-            ? '${p.username}@${p.host}'
-            : '${p.username}@${p.host}:${p.port}');
+    final initialTarget = p == null ? '' : '${p.username}@${p.host}';
     _target = TextEditingController(text: initialTarget);
+    _port = TextEditingController(text: '${p?.port ?? 22}');
     _name = TextEditingController(text: p?.name ?? '');
     _group = TextEditingController(text: p?.group ?? 'Proxmox');
     _password = TextEditingController(text: p?.password ?? '');
@@ -561,41 +615,21 @@ class _HostFormSheetState extends State<_HostFormSheet> {
   @override
   void dispose() {
     _target.dispose();
+    _port.dispose();
     _name.dispose();
     _group.dispose();
     _password.dispose();
     super.dispose();
   }
 
-  /// Parsing pintar `user@host:port` atau tempel langsung `ssh user@host -p 2222`.
-  ({String user, String host, int port}) _parseTarget(String raw) {
-    var s = raw.trim();
-    if (s.startsWith('ssh ')) s = s.substring(4).trim();
-
-    var port = 22;
-    final portFlag = RegExp(r'-p\s+(\d+)').firstMatch(s);
-    if (portFlag != null) {
-      port = int.tryParse(portFlag.group(1)!) ?? 22;
-      s = s.replaceAll(portFlag.group(0)!, '').trim();
+  void _onTargetChanged(String value) {
+    final parsed = parseSshTarget(
+      value,
+      fallbackPort: int.tryParse(_port.text.trim()) ?? 22,
+    );
+    if (parsed.hasExplicitPort && _port.text.trim() != '${parsed.port}') {
+      _port.text = '${parsed.port}';
     }
-
-    var user = 'root';
-    if (s.contains('@')) {
-      final parts = s.split('@');
-      if (parts.first.trim().isNotEmpty) user = parts.first.trim();
-      s = parts.sublist(1).join('@').trim();
-    }
-
-    var host = s;
-    final colonIdx = host.lastIndexOf(':');
-    if (colonIdx > 0 && !host.contains(']')) {
-      final maybePort = int.tryParse(host.substring(colonIdx + 1));
-      if (maybePort != null && maybePort >= 1 && maybePort <= 65535) {
-        port = maybePort;
-        host = host.substring(0, colonIdx).trim();
-      }
-    }
-    return (user: user, host: host, port: port);
   }
 
   Future<void> _generateOrCopyKey() async {
@@ -623,7 +657,8 @@ class _HostFormSheetState extends State<_HostFormSheet> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    final parsed = _parseTarget(_target.text);
+    final fieldPort = int.tryParse(_port.text.trim()) ?? 22;
+    final parsed = parseSshTarget(_target.text, fallbackPort: fieldPort);
     final label = _name.text.trim().isEmpty ? parsed.host : _name.text.trim();
     final group = _group.text.trim().isEmpty ? _preset : _group.text.trim();
     Navigator.of(context).pop(
@@ -643,7 +678,7 @@ class _HostFormSheetState extends State<_HostFormSheet> {
   Widget build(BuildContext context) {
     final hintTarget = switch (_preset) {
       'LAN' => 'root@192.168.1.20',
-      'Publik' => 'ubuntu@vps.domain.id:22',
+      'Publik' => 'ubuntu@103.165.126.46',
       _ => 'faris@100.64.12.8',
     };
 
@@ -668,7 +703,7 @@ class _HostFormSheetState extends State<_HostFormSheet> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Ketik user@host:port atau tempel langsung perintah ssh.',
+                  'Isi user@host & port, atau tempel langsung ssh -p 5656 user@host.',
                   style: context.theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 14),
@@ -695,22 +730,59 @@ class _HostFormSheetState extends State<_HostFormSheet> {
                 ),
                 const SizedBox(height: 14),
 
-                // 1-baris target SSH
-                TextFormField(
-                  controller: _target,
-                  autocorrect: false,
-                  keyboardType: TextInputType.url,
-                  decoration: InputDecoration(
-                    labelText: 'Alamat SSH (user@host:port)',
-                    hintText: hintTarget,
-                  ),
-                  validator: (v) {
-                    final parsed = _parseTarget(v ?? '');
-                    if (parsed.host.isEmpty) {
-                      return 'Masukkan IP atau hostname server';
-                    }
-                    return null;
-                  },
+                // Alamat SSH + Form Port terpisah (auto-sinkron dengan -p / :port)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 7,
+                      child: TextFormField(
+                        controller: _target,
+                        autocorrect: false,
+                        keyboardType: TextInputType.url,
+                        onChanged: _onTargetChanged,
+                        decoration: InputDecoration(
+                          labelText: 'Alamat SSH (user@host)',
+                          hintText: hintTarget,
+                        ),
+                        validator: (v) {
+                          final parsed = parseSshTarget(
+                            v ?? '',
+                            fallbackPort: int.tryParse(_port.text.trim()) ?? 22,
+                          );
+                          if (parsed.host.isEmpty) {
+                            return 'Masukkan IP atau hostname';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 3,
+                      child: TextFormField(
+                        controller: _port,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(5),
+                        ],
+                        decoration: const InputDecoration(
+                          labelText: 'Port',
+                          hintText: '22',
+                        ),
+                        validator: (v) {
+                          final raw = (v ?? '').trim();
+                          if (raw.isEmpty) return 'Wajib';
+                          final p = int.tryParse(raw);
+                          if (p == null || p < 1 || p > 65535) {
+                            return '1–65535';
+                          }
+                          return null;
+                        },
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
 

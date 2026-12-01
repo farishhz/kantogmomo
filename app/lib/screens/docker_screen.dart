@@ -370,44 +370,20 @@ class _DockerScreenState extends State<DockerScreen> {
                         ],
                       )
                     : ListView(
-                        padding: const EdgeInsets.fromLTRB(18, 6, 18, 34),
+                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 34),
                         children: [
-                          _OverviewHeader(overview: overview),
-                          const SizedBox(height: 14),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: FilterPill(
-                                  label: L10n.t('docker.containers'),
-                                  icon: Icons.view_list_rounded,
-                                  active: _section == _Section.containers,
-                                  onTap: () => setState(
-                                      () => _section = _Section.containers),
-                                ),
-                              ),
-                              const SizedBox(width: 7),
-                              Expanded(
-                                child: FilterPill(
-                                  label: L10n.t('docker.images'),
-                                  icon: Icons.layers_rounded,
-                                  active: _section == _Section.images,
-                                  onTap: () => setState(
-                                      () => _section = _Section.images),
-                                ),
-                              ),
-                              const SizedBox(width: 7),
-                              Expanded(
-                                child: FilterPill(
-                                  label: L10n.t('docker.compose'),
-                                  icon: Icons.account_tree_rounded,
-                                  active: _section == _Section.compose,
-                                  onTap: () => setState(
-                                      () => _section = _Section.compose),
-                                ),
-                              ),
-                            ],
+                          _OverviewHeader(
+                            overview: overview,
+                            liveStats: _liveStats,
+                            onToggleLive: () =>
+                                setState(() => _liveStats = !_liveStats),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
+                          _SectionSegmentBar(
+                            current: _section,
+                            onChanged: (s) => setState(() => _section = s),
+                          ),
+                          const SizedBox(height: 14),
                           if (_section == _Section.containers) ...[
                             _buildContainers(overview),
                           ] else if (_section == _Section.images) ...[
@@ -439,35 +415,43 @@ class _DockerScreenState extends State<DockerScreen> {
       children: [
         Row(
           children: [
-            FilterPill(
-              label: L10n.t('docker.all'),
+            _FilterTab(
+              label: '${L10n.t('docker.all')} (${overview.containers.length})',
               active: !_onlyRunning,
               onTap: () => setState(() => _onlyRunning = false),
             ),
-            const SizedBox(width: 8),
-            FilterPill(
-              label: L10n.t('docker.onlyRunning'),
+            const SizedBox(width: 18),
+            _FilterTab(
+              label: 'Berjalan (${overview.runningCount})',
               active: _onlyRunning,
               onTap: () => setState(() => _onlyRunning = true),
             ),
             const Spacer(),
-            Text(
-              L10n.t('docker.statsHint'),
-              style: context.theme.textTheme.bodySmall?.copyWith(fontSize: 9.5),
+            Flexible(
+              child: Text(
+                _liveStats ? 'Auto 8 dtk' : 'Manual',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: context.textSoft,
+                ),
+              ),
             ),
           ],
         ),
         const SizedBox(height: 12),
         if (containers.isEmpty)
           EmptyState(
-            icon: Icons.inbox_rounded,
+            icon: Icons.inbox_outlined,
             title: L10n.t('docker.empty'),
             body: _onlyRunning ? L10n.t('docker.onlyRunning') : null,
           )
         else
           for (final container in containers)
             Padding(
-              padding: const EdgeInsets.only(bottom: 11),
+              padding: const EdgeInsets.only(bottom: 10),
               child: _ContainerCard(
                 container: container,
                 stats: _stats[container.name],
@@ -486,41 +470,48 @@ class _DockerScreenState extends State<DockerScreen> {
   Widget _buildImages(DockerOverview overview) {
     if (overview.images.isEmpty) {
       return EmptyState(
-        icon: Icons.layers_clear_rounded,
+        icon: Icons.layers_clear_outlined,
         title: L10n.t('docker.noImages'),
         action: OutlinedButton.icon(
           onPressed: () => _prune('images'),
-          icon: const Icon(Icons.cleaning_services_rounded),
+          icon: const Icon(Icons.cleaning_services_outlined, size: 17),
           label: Text(L10n.t('docker.pruneImages')),
         ),
       );
     }
-    return Column(
-      children: [
-        for (final image in overview.images)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 9),
-            child: SoftCard(
-              padding: const EdgeInsets.all(14),
+    return SoftCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (var i = 0; i < overview.images.length; i++) ...[
+            if (i > 0) Divider(height: 1, indent: 46, color: context.border),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
               child: Row(
                 children: [
-                  IconBadge(
-                    icon: Icons.layers_rounded,
-                    color: image.dangling ? Palette.rose : Palette.pine,
+                  Icon(
+                    Icons.layers_outlined,
+                    size: 19,
+                    color: overview.images[i].dangling
+                        ? Palette.crimson
+                        : context.text,
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 13),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          image.reference,
+                          overview.images[i].reference,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: context.theme.textTheme.bodyLarge,
+                          style: context.theme.textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
+                        const SizedBox(height: 2),
                         Text(
-                          '${image.id} • ${image.createdSince}',
+                          '${overview.images[i].id} · ${overview.images[i].createdSince}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: context.theme.textTheme.bodySmall,
@@ -528,17 +519,21 @@ class _DockerScreenState extends State<DockerScreen> {
                       ],
                     ),
                   ),
-                  MiniStat(
-                    label: '',
-                    value: image.size,
-                    color: context.textSoft,
-                    icon: Icons.sd_storage_rounded,
+                  const SizedBox(width: 10),
+                  Text(
+                    overview.images[i].size,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: context.textSoft,
+                    ),
                   ),
                 ],
               ),
             ),
-          ),
-      ],
+          ],
+        ],
+      ),
     );
   }
 
@@ -554,76 +549,94 @@ class _DockerScreenState extends State<DockerScreen> {
       children: [
         for (final project in overview.compose)
           Padding(
-            padding: const EdgeInsets.only(bottom: 11),
+            padding: const EdgeInsets.only(bottom: 10),
             child: SoftCard(
-              padding: const EdgeInsets.all(15),
+              padding: const EdgeInsets.fromLTRB(15, 14, 15, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      IconBadge(
-                        icon: Icons.account_tree_rounded,
-                        color: project.running ? Palette.pine : Palette.rose,
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: project.running
+                              ? Palette.teal
+                              : Palette.crimson,
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(project.name,
-                                style: context.theme.textTheme.titleMedium),
-                            Text(
-                              project.status,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.theme.textTheme.bodySmall,
-                            ),
-                          ],
+                        child: Text(
+                          project.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.theme.textTheme.titleMedium,
+                        ),
+                      ),
+                      Text(
+                        project.running ? 'Aktif' : 'Berhenti',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: project.running
+                              ? Palette.teal
+                              : context.textSoft,
                         ),
                       ),
                     ],
                   ),
+                  const SizedBox(height: 4),
+                  Text(
+                    project.status,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.theme.textTheme.bodySmall,
+                  ),
                   if (project.configFiles.isNotEmpty) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
                       project.configFiles,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: context.theme.textTheme.bodySmall?.copyWith(
                         fontFamily: 'monospace',
-                        fontSize: 9.5,
+                        fontSize: 10.5,
                       ),
                     ),
                   ],
+                  const SizedBox(height: 12),
+                  Divider(height: 1, color: context.border),
                   const SizedBox(height: 10),
                   Wrap(
-                    spacing: 7,
-                    runSpacing: 7,
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       _MiniAction(
                         icon: Icons.play_arrow_rounded,
                         label: L10n.t('docker.composeUp'),
-                        color: Palette.pine,
+                        color: Palette.teal,
                         onTap: () => _composeAction('up', project),
                       ),
                       _MiniAction(
                         icon: Icons.restart_alt_rounded,
                         label: L10n.t('docker.composeRestart'),
-                        color: Palette.tangerineDeep,
+                        color: context.text,
                         onTap: () => _composeAction('restart', project),
                       ),
                       _MiniAction(
                         icon: Icons.stop_rounded,
                         label: L10n.t('docker.composeDown'),
-                        color: Palette.rose,
+                        color: Palette.crimson,
                         onTap: () => _composeAction('down', project),
                       ),
                       if (DockerService.composePath(project).isNotEmpty)
                         _MiniAction(
                           icon: Icons.edit_note_rounded,
                           label: 'Edit YAML',
-                          color: Palette.sky,
+                          color: context.text,
                           onTap: () => _openComposeEditor(project),
                         ),
                     ],
@@ -639,65 +652,234 @@ class _DockerScreenState extends State<DockerScreen> {
 
 class _OverviewHeader extends StatelessWidget {
   final DockerOverview overview;
+  final bool liveStats;
+  final VoidCallback onToggleLive;
 
-  const _OverviewHeader({required this.overview});
+  const _OverviewHeader({
+    required this.overview,
+    required this.liveStats,
+    required this.onToggleLive,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return GradientCard(
-      gradient: Palette.pineGradient,
-      padding: const EdgeInsets.all(18),
-      child: Row(
+    return SoftCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 54,
-            height: 54,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: const Icon(Icons.inventory_2_rounded,
-                color: Colors.white, size: 28),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Docker',
+          Row(
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: liveStats ? Palette.teal : context.textSoft,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 7),
+              Text(
+                'DOCKER ENGINE',
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.7,
+                  color: context.textSoft,
+                ),
+              ),
+              const Spacer(),
+              GestureDetector(
+                onTap: onToggleLive,
+                child: Text(
+                  liveStats ? 'Live · 8 dtk' : 'Manual',
                   style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: liveStats ? Palette.teal : context.textSoft,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '${overview.runningCount}/${overview.containers.length} container berjalan • '
-                  '${overview.images.length} image',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.78),
-                    fontSize: 11,
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _HeaderMetric(
+                  label: 'Berjalan',
+                  value: '${overview.runningCount}/${overview.containers.length}',
+                ),
+              ),
+              Container(width: 1, height: 30, color: context.border),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 14),
+                  child: _HeaderMetric(
+                    label: 'Image',
+                    value: '${overview.images.length}',
                   ),
                 ),
-              ],
-            ),
+              ),
+              Container(width: 1, height: 30, color: context.border),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 14),
+                  child: _HeaderMetric(
+                    label: 'Compose',
+                    value: '${overview.compose.length}',
+                  ),
+                ),
+              ),
+            ],
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderMetric extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _HeaderMetric({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          style: context.theme.textTheme.bodySmall?.copyWith(fontSize: 11),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          value,
+          maxLines: 1,
+          softWrap: false,
+          style: context.theme.textTheme.titleMedium?.copyWith(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SectionSegmentBar extends StatelessWidget {
+  final _Section current;
+  final ValueChanged<_Section> onChanged;
+
+  const _SectionSegmentBar({required this.current, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final trackBg = context.isDark
+        ? Palette.surfaceDarkAlt
+        : const Color(0xFFEBEBEF);
+    final activeBg = context.isDark ? const Color(0xFF2E2E36) : Colors.white;
+
+    Widget tab(_Section value, String label) {
+      final active = current == value;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onChanged(value);
+          },
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
             decoration: BoxDecoration(
-              color: Palette.mint,
-              borderRadius: BorderRadius.circular(999),
+              color: active ? activeBg : Colors.transparent,
+              borderRadius: BorderRadius.circular(9),
+              boxShadow: active && !context.isDark
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        blurRadius: 4,
+                        offset: const Offset(0, 1),
+                      ),
+                    ]
+                  : null,
             ),
-            child: const Text(
-              '● live',
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: Palette.ink,
-                fontSize: 9.5,
-                fontWeight: FontWeight.w800,
+                fontSize: 12.5,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                color: active ? context.text : context.textSoft,
               ),
             ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: trackBg,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          tab(_Section.containers, 'Container'),
+          tab(_Section.images, 'Image'),
+          tab(_Section.compose, 'Compose'),
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterTab extends StatelessWidget {
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _FilterTab({
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        HapticFeedback.selectionClick();
+        onTap();
+      },
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+              color: active ? context.text : context.textSoft,
+            ),
+          ),
+          const SizedBox(height: 5),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            height: 2,
+            width: active ? 24 : 0,
+            color: context.text,
           ),
         ],
       ),
@@ -727,133 +909,139 @@ class _ContainerCard extends StatelessWidget {
   });
 
   Color get _stateColor {
-    if (container.running) return Palette.pine;
-    if (container.paused) return Palette.tangerineDeep;
-    return Palette.rose;
+    if (container.running) return Palette.teal;
+    if (container.paused) return Palette.amber;
+    return Palette.crimson;
   }
 
   @override
   Widget build(BuildContext context) {
     final stat = stats;
+    final stateLabel = container.state.isEmpty ? 'unknown' : container.state;
+
     return SoftCard(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(15, 14, 10, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              IconBadge(
-                icon: container.running
-                    ? Icons.play_circle_fill_rounded
-                    : Icons.stop_circle_outlined,
-                color: _stateColor,
-                size: 42,
-                radius: 14,
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      container.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.theme.textTheme.titleMedium,
-                    ),
-                    Text(
-                      container.image,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              _StateBadge(state: container.state, color: _stateColor),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            container.status,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.theme.textTheme.bodySmall?.copyWith(
-              fontSize: 10.5,
-            ),
-          ),
-          if (container.ports.isNotEmpty && container.ports != '—') ...[
-            const SizedBox(height: 6),
-            Row(
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.lan_rounded, size: 13, color: context.textSoft),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(
-                    container.ports,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.theme.textTheme.bodySmall?.copyWith(
-                      fontSize: 10,
-                      fontFamily: 'monospace',
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: _stateColor,
+                      shape: BoxShape.circle,
                     ),
                   ),
                 ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        container.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        container.image,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  stateLabel,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: container.running ? Palette.teal : context.textSoft,
+                  ),
+                ),
               ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.only(left: 19, right: 6),
+            child: Text(
+              container.status,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.theme.textTheme.bodySmall?.copyWith(fontSize: 11.5),
+            ),
+          ),
+          if (container.ports.isNotEmpty && container.ports != '—') ...[
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.only(left: 19, right: 6),
+              child: Text(
+                container.ports,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 10.5,
+                  fontFamily: 'monospace',
+                ),
+              ),
             ),
           ],
           if (stat != null) ...[
             const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                MiniStat(
-                  label: 'CPU',
-                  value: '${(stat.cpuPercent ?? 0).toStringAsFixed(1)}%',
-                  color: Palette.tangerine,
-                  icon: Icons.memory_rounded,
+            Padding(
+              padding: const EdgeInsets.only(left: 19, right: 6),
+              child: Text(
+                [
+                  'CPU ${(stat.cpuPercent ?? 0).toStringAsFixed(1)}%',
+                  'RAM ${stat.memUsage.isEmpty ? '${(stat.memPercent ?? 0).toStringAsFixed(1)}%' : stat.memUsage}',
+                  if ((stat.pids ?? 0) > 0) 'PID ${stat.pids}',
+                ].join('  ·  '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: context.textSoft,
                 ),
-                MiniStat(
-                  label: 'RAM',
-                  value: stat.memUsage.isEmpty
-                      ? '${(stat.memPercent ?? 0).toStringAsFixed(1)}%'
-                      : stat.memUsage,
-                  color: Palette.pine,
-                  icon: Icons.storage_rounded,
-                ),
-                if ((stat.pids ?? 0) > 0)
-                  MiniStat(
-                    label: 'PID',
-                    value: '${stat.pids}',
-                    color: Palette.lavender,
-                  ),
-              ],
+              ),
             ),
           ],
-          const SizedBox(height: 10),
+          const SizedBox(height: 11),
+          Divider(height: 1, color: context.border),
+          const SizedBox(height: 6),
           Row(
             children: [
               if (container.running) ...[
                 _MiniAction(
                   icon: Icons.stop_rounded,
                   label: L10n.t('docker.stop'),
-                  color: Palette.rose,
+                  color: Palette.crimson,
                   onTap: busy ? null : () => onAction('stop'),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 _MiniAction(
                   icon: Icons.restart_alt_rounded,
                   label: L10n.t('docker.restart'),
-                  color: Palette.tangerineDeep,
+                  color: context.text,
                   onTap: busy ? null : () => onAction('restart'),
                 ),
               ] else ...[
                 _MiniAction(
                   icon: Icons.play_arrow_rounded,
                   label: L10n.t('docker.start'),
-                  color: Palette.pine,
+                  color: Palette.teal,
                   onTap: busy ? null : () => onAction('start'),
                 ),
               ],
@@ -861,10 +1049,19 @@ class _ContainerCard extends StatelessWidget {
               IconButton(
                 tooltip: L10n.t('docker.logs'),
                 onPressed: onLogs,
-                icon: const Icon(Icons.receipt_long_rounded, size: 20),
+                icon: Icon(
+                  Icons.receipt_long_outlined,
+                  size: 19,
+                  color: context.textSoft,
+                ),
               ),
               PopupMenuButton<String>(
                 tooltip: L10n.t('common.more'),
+                icon: Icon(
+                  Icons.more_horiz_rounded,
+                  size: 19,
+                  color: context.textSoft,
+                ),
                 onSelected: (value) {
                   switch (value) {
                     case 'logs':
@@ -874,8 +1071,7 @@ class _ContainerCard extends StatelessWidget {
                     case 'files':
                       onFiles();
                     case 'pause':
-                      onAction(
-                          container.paused ? 'unpause' : 'pause');
+                      onAction(container.paused ? 'unpause' : 'pause');
                     case 'remove':
                       onRemove();
                   }
@@ -906,7 +1102,7 @@ class _ContainerCard extends StatelessWidget {
                     value: 'remove',
                     child: Text(
                       L10n.t('docker.remove'),
-                      style: const TextStyle(color: Palette.rose),
+                      style: const TextStyle(color: Palette.crimson),
                     ),
                   ),
                 ],
@@ -914,32 +1110,6 @@ class _ContainerCard extends StatelessWidget {
             ],
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _StateBadge extends StatelessWidget {
-  final String state;
-  final Color color;
-
-  const _StateBadge({required this.state, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.13),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        state.isEmpty ? 'unknown' : state,
-        style: TextStyle(
-          fontSize: 9,
-          fontWeight: FontWeight.w800,
-          color: color,
-        ),
       ),
     );
   }
@@ -960,9 +1130,9 @@ class _MiniAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fg = onTap == null ? context.textSoft : color;
     return Material(
-      color: color.withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(11),
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap == null
             ? null
@@ -970,20 +1140,24 @@ class _MiniAction extends StatelessWidget {
                 HapticFeedback.selectionClick();
                 onTap!();
               },
-        borderRadius: BorderRadius.circular(11),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+        borderRadius: BorderRadius.circular(9),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: context.border),
+          ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 14, color: onTap == null ? context.textSoft : color),
-              const SizedBox(width: 4),
+              Icon(icon, size: 15, color: fg),
+              const SizedBox(width: 5),
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  color: onTap == null ? context.textSoft : color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: fg,
                 ),
               ),
             ],
