@@ -1,0 +1,5 @@
+Kantong Momo v1.0.0 (Rilis Perdana):
+- Antarmuka bersih minimalis bergaya TransGood (Light default + Dark #0F0F12, font lokal Plus Jakarta Sans, navigasi bawah flat tanpa kapsul).
+- Asisten AI 9router (Base URL + API Key Keystore, auto-fetch GET /models, streaming SSE, reasoning_effort 3-bar, lampiran gambar/file) + PromptInput morphing & switch OpenCode SSH.
+- Splash screen kinetik 60 FPS trim-path draw-on (logo KM + wordmark Kantong Momo multi-warna) tanpa gambar statis.
+- Multi-server Proxmox LAN, Tailscale, & VPS Publik, File Server SFTP ramah non-root ($HOME), Backup Kustom per server, Server Tools lengkap, & 3 widget Momo.

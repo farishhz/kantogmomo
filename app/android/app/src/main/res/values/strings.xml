@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Status server Kantong Momo: CPU, RAM, disk, dan jadwal backup</string>
+    <string name="widget_quick_description">Aksi cepat: buka Server, AI Chat, File, atau Terminal</string>
+    <string name="widget_mood_description">Teman Momo dengan status server langsung</string>
+    <string name="appwidget_label_status">Kantong Momo · Status</string>
+    <string name="appwidget_label_quick">Kantong Momo · Aksi Cepat</string>
+    <string name="appwidget_label_mood">Kantong Momo · Teman Momo</string>
+</resources>

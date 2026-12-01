@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <external-path
+        name="kantong_momo_downloads"
+        path="Download/Kantong Momo/" />
+    <external-files-path
+        name="kantong_momo_files"
+        path="." />
+    <cache-path
+        name="kantong_momo_cache"
+        path="." />
+</paths>

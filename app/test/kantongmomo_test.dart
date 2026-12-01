@@ -1,0 +1,68 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kantongmomo/core/theme.dart';
+import 'package:kantongmomo/services/monitor_services.dart';
+import 'package:kantongmomo/services/nine_router_api.dart';
+import 'package:kantongmomo/services/proxmox_service.dart';
+import 'package:kantongmomo/services/remote_file_service.dart';
+
+void main() {
+  test('default theme preset is clean TransGood Momo', () {
+    expect(AppThemes.byId(null).id, 'momo');
+    expect(AppThemes.byId('unknown').id, 'momo');
+    expect(AppThemes.momo.lightBackground, const Color(0xFFF4F4F5));
+    expect(AppThemes.momo.seed, Palette.teal);
+  });
+
+  test('RemoteFileService recognizes user-scoped trash paths', () {
+    expect(RemoteFileService.isTrashPath('/root/.kantongmomo_trash'), isTrue);
+    expect(
+      RemoteFileService.isTrashPath('/home/ubuntu/.kantongmomo_trash/123_a.txt'),
+      isTrue,
+    );
+    expect(RemoteFileService.isTrashPath('/home/ubuntu/notes.txt'), isFalse);
+  });
+
+  test('SslService validates hosts and local/public IPs', () {
+    expect(SslService.isValidHost('pve.example.com'), isTrue);
+    expect(SslService.isValidHost('192.168.1.10'), isTrue);
+    expect(SslService.isValidHost('100.64.0.1'), isTrue);
+    expect(SslService.isValidHost('invalid host; rm -rf /'), isFalse);
+  });
+
+  test('NineRouterApi normalizes Base URLs cleanly', () {
+    expect(
+      NineRouterApi.normalizeBaseUrl('http://100.64.0.5:20128'),
+      'http://100.64.0.5:20128/v1',
+    );
+    expect(
+      NineRouterApi.normalizeBaseUrl('https://9router.example.com/v1/'),
+      'https://9router.example.com/v1',
+    );
+    expect(
+      NineRouterApi.normalizeBaseUrl('https://9router.example.com/v1/chat/completions'),
+      'https://9router.example.com/v1',
+    );
+  });
+
+  test('ProxmoxService parses qm list and pct list cleanly', () {
+    const qmSample = '''
+      VMID NAME                 STATUS     MEM(MB)    BOOTDISK(GB) PID
+       100 ubuntu-prod          running    4096              32.00 1842
+       101 win-lab              stopped    8192              64.00 0
+    ''';
+    const pctSample = '''
+VMID       Status     Lock         Name
+200        running                 nginx-edge
+201        stopped                 pihole
+    ''';
+    final vms = ProxmoxService.parseQmList(qmSample);
+    final cts = ProxmoxService.parsePctList(pctSample);
+    expect(vms.length, 2);
+    expect(vms.first.vmid, 100);
+    expect(vms.first.running, isTrue);
+    expect(cts.length, 2);
+    expect(cts.first.name, 'nginx-edge');
+    expect(cts.last.running, isFalse);
+  });
+}
