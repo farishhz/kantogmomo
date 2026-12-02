@@ -6,6 +6,7 @@ import 'package:kantongmomo/services/monitor_services.dart';
 import 'package:kantongmomo/services/nine_router_api.dart';
 import 'package:kantongmomo/services/proxmox_service.dart';
 import 'package:kantongmomo/services/remote_file_service.dart';
+import 'package:kantongmomo/widgets/pin_pad_view.dart';
 
 void main() {
   test('default theme preset is clean TransGood Momo', () {
@@ -91,5 +92,37 @@ VMID       Status     Lock         Name
     expect(withColon.host, 'vps.domain.id');
     expect(withColon.port, 8022);
     expect(withColon.hasExplicitPort, isTrue);
+  });
+
+  testWidgets('PinPadView enters 4 digits, handles backspace, and completes',
+      (tester) async {
+    String? completed;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(Brightness.light),
+        home: Scaffold(
+          body: PinPadView(
+            heading: 'Masukkan PIN',
+            description: 'Gunakan PIN 4 digit.',
+            onCompleted: (pin) => completed = pin,
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('1'));
+    await tester.pump();
+    await tester.tap(find.text('2'));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.backspace_outlined));
+    await tester.pump();
+    await tester.tap(find.text('3'));
+    await tester.pump();
+    await tester.tap(find.text('4'));
+    await tester.pump();
+    await tester.tap(find.text('0'));
+    await tester.pump(const Duration(milliseconds: 120));
+
+    expect(completed, '1340');
   });
 }

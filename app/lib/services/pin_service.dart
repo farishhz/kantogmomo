@@ -12,6 +12,7 @@ class PinService {
 
   static const _key = 'app_pin_hash';
   static const _saltKey = 'app_pin_salt';
+  static const _lengthKey = 'app_pin_length';
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -22,9 +23,18 @@ class PinService {
     return raw != null && raw.isNotEmpty;
   }
 
+  /// Panjang PIN tersimpan (default 4 digit sesuai Auth30 keypad).
+  Future<int> pinLength() async {
+    final raw = await _storage.read(key: _lengthKey);
+    final parsed = int.tryParse(raw ?? '');
+    if (parsed == null || parsed < 4 || parsed > 8) return 4;
+    return parsed;
+  }
+
   Future<void> setPin(String pin) async {
     final salt = base64Encode(_randomSalt());
     await _storage.write(key: _saltKey, value: salt);
+    await _storage.write(key: _lengthKey, value: '${pin.length}');
     await _storage.write(key: _key, value: await _hash(pin, salt));
   }
 
@@ -38,6 +48,7 @@ class PinService {
   Future<void> clear() async {
     await _storage.delete(key: _key);
     await _storage.delete(key: _saltKey);
+    await _storage.delete(key: _lengthKey);
   }
 
   List<int> _randomSalt() {
