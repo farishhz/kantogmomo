@@ -18,7 +18,7 @@ class PinSettingsScreen extends StatefulWidget {
 
 class _PinSettingsScreenState extends State<PinSettingsScreen> {
   bool _enabled = false;
-  int _pinLength = 4;
+  int _pinLength = 6;
   bool _loaded = false;
 
   @override
@@ -29,7 +29,7 @@ class _PinSettingsScreenState extends State<PinSettingsScreen> {
 
   Future<void> _refresh() async {
     final enabled = await PinService.instance.hasPin();
-    final len = enabled ? await PinService.instance.pinLength() : 4;
+    final len = enabled ? await PinService.instance.pinLength() : 6;
     if (!mounted) return;
     setState(() {
       _enabled = enabled;
@@ -139,8 +139,8 @@ class _PinSettingsScreenState extends State<PinSettingsScreen> {
                             ? L10n.t('pinSettings.change')
                             : L10n.t('pinSettings.set'),
                         subtitle: _enabled
-                            ? 'Ubah PIN 4 digit yang dipakai saat membuka aplikasi'
-                            : 'Buat PIN 4 digit untuk melindungi akses SSH',
+                            ? 'Ubah PIN 6 digit yang dipakai saat membuka aplikasi'
+                            : 'Buat PIN 6 digit untuk melindungi akses SSH',
                         onTap: () => _openFlow(
                           _enabled ? _PinFlowMode.change : _PinFlowMode.create,
                         ),
@@ -352,13 +352,13 @@ class _PinFlowScreenState extends State<_PinFlowScreen> {
         ),
       _PinStep.enterNew => (
           'Buat PIN baru',
-          'Masukkan 4 digit angka untuk mengunci Kantong Momo.',
-          4,
+          'Masukkan 6 digit angka untuk mengunci Kantong Momo.',
+          6,
         ),
       _PinStep.confirmNew => (
           'Konfirmasi PIN',
-          'Masukkan ulang 4 digit PIN yang sama.',
-          4,
+          'Masukkan ulang 6 digit PIN yang sama.',
+          6,
         ),
     };
 

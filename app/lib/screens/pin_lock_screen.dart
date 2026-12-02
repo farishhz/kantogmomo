@@ -16,7 +16,7 @@ class PinLockScreen extends StatefulWidget {
 }
 
 class _PinLockScreenState extends State<PinLockScreen> {
-  int _pinLength = 4;
+  int _pinLength = 6;
   String? _error;
   int _errorSignal = 0;
   bool _checking = false;

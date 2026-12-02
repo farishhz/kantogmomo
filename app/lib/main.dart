@@ -39,6 +39,7 @@ import 'services/notification_service.dart';
 import 'services/pin_service.dart';
 import 'state/app_state.dart';
 import 'widgets/kinetic_splash.dart';
+import 'widgets/update_dialog.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -316,6 +317,9 @@ class _MainShellState extends State<MainShell> {
     _index = widget.initialIndex.clamp(0, 4);
     _mountedTabs = {_index};
     _ensureTab(_index);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) checkAutoUpdateSilently(context);
+    });
   }
 
   Widget _buildTab(int index) => switch (index) {

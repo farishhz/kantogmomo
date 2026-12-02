@@ -9,6 +9,7 @@ import '../data/models.dart';
 import '../services/key_service.dart';
 import '../state/app_state.dart';
 import '../widgets/momo_banner.dart';
+import '../widgets/update_dialog.dart';
 
 /// Host Vault (Login SSH) — desain bersih 2-langkah khas Kantong Momo:
 /// - Daftar server tersimpan di halaman utama (ketuk 1x langsung sambung).
@@ -34,6 +35,9 @@ class _ConnectScreenState extends State<ConnectScreen> {
   void initState() {
     super.initState();
     _load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) checkAutoUpdateSilently(context);
+    });
   }
 
   Future<void> _load() async {

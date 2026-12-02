@@ -23,11 +23,11 @@ class PinService {
     return raw != null && raw.isNotEmpty;
   }
 
-  /// Panjang PIN tersimpan (default 4 digit sesuai Auth30 keypad).
+  /// Panjang PIN tersimpan (default 6 digit).
   Future<int> pinLength() async {
     final raw = await _storage.read(key: _lengthKey);
     final parsed = int.tryParse(raw ?? '');
-    if (parsed == null || parsed < 4 || parsed > 8) return 4;
+    if (parsed == null || parsed < 4 || parsed > 8) return 6;
     return parsed;
   }
 

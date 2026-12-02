@@ -6,6 +6,7 @@ import 'package:kantongmomo/services/monitor_services.dart';
 import 'package:kantongmomo/services/nine_router_api.dart';
 import 'package:kantongmomo/services/proxmox_service.dart';
 import 'package:kantongmomo/services/remote_file_service.dart';
+import 'package:kantongmomo/services/update_service.dart';
 import 'package:kantongmomo/widgets/pin_pad_view.dart';
 
 void main() {
@@ -94,7 +95,7 @@ VMID       Status     Lock         Name
     expect(withColon.hasExplicitPort, isTrue);
   });
 
-  testWidgets('PinPadView enters 4 digits, handles backspace, and completes',
+  testWidgets('PinPadView enters 6 digits, handles backspace, and completes',
       (tester) async {
     String? completed;
     await tester.pumpWidget(
@@ -103,7 +104,7 @@ VMID       Status     Lock         Name
         home: Scaffold(
           body: PinPadView(
             heading: 'Masukkan PIN',
-            description: 'Gunakan PIN 4 digit.',
+            description: 'Gunakan PIN 6 digit.',
             onCompleted: (pin) => completed = pin,
           ),
         ),
@@ -121,8 +122,21 @@ VMID       Status     Lock         Name
     await tester.tap(find.text('4'));
     await tester.pump();
     await tester.tap(find.text('0'));
+    await tester.pump();
+    await tester.tap(find.text('5'));
+    await tester.pump();
+    await tester.tap(find.text('9'));
     await tester.pump(const Duration(milliseconds: 120));
 
-    expect(completed, '1340');
+    expect(completed, '134059');
+  });
+
+  test('UpdateService compares semantic versions accurately', () {
+    expect(UpdateService.isNewer('v1.0.1', '1.0.0'), isTrue);
+    expect(UpdateService.isNewer('1.1.0', '1.0.9'), isTrue);
+    expect(UpdateService.isNewer('2.0.0', '1.9.9'), isTrue);
+    expect(UpdateService.isNewer('v1.0.0', '1.0.0'), isFalse);
+    expect(UpdateService.isNewer('1.0.0', '1.0.1'), isFalse);
+    expect(UpdateService.isNewer('v1.0.0+2', '1.0.0'), isFalse);
   });
 }

@@ -171,4 +171,27 @@ class PlatformService {
       return null;
     }
   }
+
+  /// Baca versi & nomor build terpasang langsung dari PackageManager Android.
+  static Future<({String version, int build})> appVersion() async {
+    try {
+      final raw = await _channel.invokeMapMethod<String, dynamic>('appVersion');
+      final ver = (raw?['version'] as String?)?.trim();
+      final build = (raw?['build'] as num?)?.toInt() ?? 1;
+      return (version: (ver == null || ver.isEmpty) ? '1.0.0' : ver, build: build);
+    } catch (_) {
+      return (version: '1.0.0', build: 1);
+    }
+  }
+
+  /// Jalankan installer APK native Android (in-place update tanpa uninstall).
+  /// Mengembalikan `started`, `permission_required`, `missing`, atau `error`.
+  static Future<String> installApk(String path) async {
+    try {
+      return await _channel.invokeMethod<String>('installApk', {'path': path}) ??
+          'error';
+    } catch (_) {
+      return 'error';
+    }
+  }
 }

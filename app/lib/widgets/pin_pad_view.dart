@@ -13,7 +13,7 @@ class PinPadView extends StatefulWidget {
     required this.heading,
     required this.description,
     required this.onCompleted,
-    this.pinLength = 4,
+    this.pinLength = 6,
     this.errorText,
     this.errorSignal = 0,
     this.busy = false,
